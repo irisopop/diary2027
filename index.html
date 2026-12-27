@@ -21,7 +21,7 @@
   --bg:light-dark(#f4f3f0,#151514);
   --face:light-dark(#ffffff,#222220);
   --sel:light-dark(#e6e4df,#34332f);
-  --today:light-dark(#fff1d9,#3f3120);
+  --today:light-dark(#ffebc6,#463522);
   --ink:light-dark(#1b1b1a,#ecebe7);
   --soft:light-dark(#77756f,#9c9a94);
   --faint:light-dark(#b9b7b1,#55534e);
@@ -167,7 +167,7 @@ textarea[readonly]{color:var(--soft)}
 .tabs svg{flex:none;width:30px;height:30px;transition:transform .15s}
 .tabs button.on svg{transform:rotate(-6deg) scale(1.08)}
 .tabs button{position:relative}
-.tabs button.on{color:var(--ink);font-weight:700;background:light-dark(#fff1d9,#3f3120)}
+.tabs button.on{color:var(--ink);font-weight:700;background:light-dark(#ffe4b3,#4e3a20)}
 /* 고른 탭: 칸 밖으로 삐져나온 손그림 체크 */
 .tabs button.on::after{content:"";position:absolute;left:calc(50% + 34px);top:-14px;width:40px;height:38px;pointer-events:none;transform:rotate(-8deg);
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 34'%3E%3Cpath d='M6 19.5c3 2.6 5.2 5.4 7.2 8.6C17 19 22.6 11 31 4.6' fill='none' stroke='%23fff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 19.5c3 2.6 5.2 5.4 7.2 8.6C17 19 22.6 11 31 4.6' fill='none' stroke='%23ff6b6b' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
