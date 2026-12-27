@@ -98,6 +98,10 @@ div.d.out{pointer-events:none}
 @media (min-width:900px){.d.on span::before{width:40px;height:40px;border-radius:12px}.d.today.on span::before{width:32px;height:32px;border-radius:50%}}
 .d i{width:5px;height:5px;border-radius:50%;background:transparent}
 .d.has i{background:currentColor}
+/* 오늘을 골랐을 때: 하트가 회색 동그라미 앞에 오게 숫자 위에 다시 그린다 */
+.d.today.on{background-image:none!important}
+.d.today.on span::after{content:"";position:absolute;left:50%;top:calc(50% + 5.5px);width:46px;height:42px;transform:translate(-50%,-50%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M24 42C9 31.5 2 23.6 2 14.4 2 7.3 7.4 2 14 2c4.2 0 7.9 2.1 10 5.6C26.100 4.100 29.800 2 34 2c6.600 0 12 5.300 12 12.400C46 23.600 39 31.500 24 42z' fill='none' stroke='%23e5483f' stroke-width='4.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+@media (min-width:900px){.d.today.on span::after{width:56px;height:51px}}
 /* 고른 날: 점이 네모에 가리지 않게 네모 바로 아래로 */
 .d.on i{transform:translateY(5px)}
 @media (min-width:900px){.d.on i{transform:translateY(8px)}}
