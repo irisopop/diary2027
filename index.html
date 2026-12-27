@@ -341,24 +341,6 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
     const $ = id => document.getElementById(id), note = $('keepNote');
     const say = t => { note.textContent = t; };
     if (!ok) say('이 브라우저에서는 저장이 꺼져 있어요(사생활 보호 모드 등). 창을 닫으면 글이 사라져요.');
-    // 백업 알림: 글이 있는데 30일 넘게 내보내기를 안 했으면 맨 위에 한 줄. 「나중에」는 7일 미룸
-    try {
-      const now = Date.now(), DAY = 86400000, num = k => Number(localStorage.getItem(KEY + k)) || 0;
-      if (!num('since')) localStorage.setItem(KEY + 'since', String(now));
-      const has = Object.keys(load('days')).length + Object.keys(load('work')).length > 0;
-      if (ok && has && now - (num('lastExport') || num('since') || now) > 30 * DAY && now > num('snooze')){
-        const bk = document.createElement('div'); bk.id = 'bk';
-        bk.style.cssText = 'display:flex;align-items:center;gap:8px;max-width:560px;margin:10px auto 0;padding:10px 12px 10px 16px;border-radius:12px;background:light-dark(#fff6dc,#3a3220);font-size:14px;line-height:1.4';
-        const t = document.createElement('span'); t.style.flex = '1'; t.textContent = '백업 받은 지 한 달이 넘었어요. 글을 파일로 받아 둘까요?';
-        const mk = (label, strong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'flex:none;height:36px;padding:0 12px;border-radius:9px;font-size:14px;white-space:nowrap;' + (strong ? 'background:var(--sel);font-weight:600' : 'color:var(--soft)'); return b; };
-        const go = mk('지금 받기', true), later = mk('나중에', false);
-        go.onclick = () => $('exp').click();
-        later.onclick = () => { try { localStorage.setItem(KEY + 'snooze', String(Date.now() + 7 * DAY)); } catch (e) {} bk.remove(); };
-        bk.append(t, go, later);
-        const wrap = document.createElement('div'); wrap.style.padding = '0 16px'; wrap.append(bk);
-        document.body.prepend(wrap);
-      }
-    } catch (e) {}
     $('exp').addEventListener('click', () => {
       const data = {app: 'diary2027', version: 1, savedAt: new Date().toISOString(), days: load('days'), work: load('work')};
       const a = document.createElement('a');
@@ -366,8 +348,6 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
       a.download = '2027-다이어리-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       say('파일로 받았어요. 하루 글 ' + Object.keys(data.days).length + '개.');
-      try { localStorage.setItem(KEY + 'lastExport', String(Date.now())); } catch (e) {}
-      const bk = $('bk'); if (bk) bk.remove();
     });
     $('imp').addEventListener('click', () => $('impF').click());
     $('impF').addEventListener('change', async e => {
