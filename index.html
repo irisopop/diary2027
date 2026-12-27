@@ -211,6 +211,9 @@ body.workmode .day,body.workmode .list{display:none!important}
 .prow b{flex:none;width:3.2em;font-weight:600;font-size:15px}
 .prow b.red{color:var(--red)}
 .prow.today{background:var(--today)}
+/* 끄적끄적: 날짜 없이 늘 맨 위에 있는 메모지 한 장 */
+textarea.memo{min-height:84px;background:light-dark(#fff6dc,#3a3220);font-size:16px;line-height:1.65;padding:14px 16px;border-radius:12px}
+textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
 /* 요일별 일정: 평소엔 한 줄, 누르면 펼쳐서 전체를 보고 길게 적는다 */
 .prow textarea{flex:1;display:block;width:100%;min-width:0;font:inherit;font-size:16px;line-height:24px;color:inherit;background:none;border:0;border-radius:10px;padding:12px 8px 0;align-self:flex-start;outline:none;resize:none;height:36px;min-height:0;white-space:nowrap;overflow:hidden}
 .prow textarea::placeholder{color:var(--faint)}
@@ -281,15 +284,17 @@ body.workmode .day,body.workmode .list{display:none!important}
         <button id="wnext" type="button" aria-label="다음 주">›</button>
       </div>
       <span class="wst" id="wst" aria-live="polite">불러오는 중</span>
+      <h3>끄적끄적</h3>
+      <textarea id="memo" class="memo" maxlength="5000" placeholder="생각나는 대로 끄적이기" aria-label="끄적끄적 메모"></textarea>
       <h3>이 주에 할 일<span id="wcnt"></span></h3>
       <div id="todos"></div>
       <div class="wadd"><input id="tnew" type="text" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="할 일 적기" aria-label="새 할 일"><button id="tadd" type="button">추가</button></div>
       <button class="carry" id="carry" type="button" hidden></button>
       <h3>요일별 일정</h3>
       <div id="plans"></div>
-      <h3>아이디어</h3>
+      <div hidden><h3>아이디어</h3>
       <div class="wadd"><input id="inew" type="text" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="생각난 것 적기" aria-label="새 아이디어"><button id="iadd" type="button">추가</button></div>
-      <div id="ideas"></div>
+      <div id="ideas"></div></div>
     </section>
     <section class="list" id="list" hidden>
       <h3 id="lt">이 달에 적은 날</h3>
@@ -712,6 +717,7 @@ body.workmode .day,body.workmode .list{display:none!important}
     const cb = $('carry'); cb.hidden = old.length === 0;
     cb.textContent = '지난 주에 못 끝낸 일 ' + old.length + '개 이 주로 가져오기';
     renderRows($('ideas'), wItems('idea').sort((p, q) => (q[1].order || 0) - (p[1].order || 0)), false);
+    const mm = $('memo'); if (mm && document.activeElement !== mm){ const tx = memoText(); if (mm.value !== tx) mm.value = tx; memoFit(); }
     for (const inp of $('plans').querySelectorAll('textarea')){
       const tx = txt(wGet('plan-' + inp.dataset.day));
       if (document.activeElement !== inp && inp.value !== tx) inp.value = tx;
@@ -753,6 +759,11 @@ body.workmode .day,body.workmode .list{display:none!important}
   }
   const onEnter = (inp, fn) => inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); fn(); } });
   onEnter($('tnew'), () => addItem($('tnew'), 'todo'));
+  // 끄적끄적 메모: work/memo 문서 하나. 아직 없으면 예전 아이디어 줄들을 모아서 보여 준다
+  function memoText(){ const m = wGet('memo'); if (m) return txt(m); return wItems('idea').sort((p, q) => (q[1].order || 0) - (p[1].order || 0)).map(x => txt(x[1])).filter(Boolean).join('\n'); }
+  function memoFit(){ const t = $('memo'); t.style.height = 'auto'; t.style.height = t.scrollHeight ? t.scrollHeight + 'px' : ''; }
+  $('memo').addEventListener('input', e => { wSave('memo', {kind: 'memo', text: e.target.value, updatedAt: iso()}); memoFit(); wSoon(); });
+  $('memo').addEventListener('blur', wPump);
   onEnter($('inew'), () => addItem($('inew'), 'idea'));
   $('tadd').addEventListener('click', () => { addItem($('tnew'), 'todo'); $('tnew').focus(); });
   $('iadd').addEventListener('click', () => { addItem($('inew'), 'idea'); $('inew').focus(); });
