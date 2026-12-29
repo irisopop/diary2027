@@ -182,6 +182,20 @@ textarea[readonly]{color:var(--soft)}
 .tabs svg{flex:none;width:30px;height:30px;transition:transform .15s}
 .tabs button.on svg{transform:rotate(-6deg) scale(1.08)}
 .tabs button{position:relative;padding-right:20px}
+.tabs button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setD{width:min(340px,calc(100vw - 32px));padding:8px;border:0;border-radius:16px;background:var(--bg);color:var(--ink)}
+.setD::backdrop{background:rgba(0,0,0,.3)}
+.setD h2{margin:0;padding:14px 16px 2px;font-size:17px;font-weight:700}
+.setD .setL{margin:0;padding:10px 16px 8px;font-size:13px;color:var(--soft)}
+.setD label{display:flex;align-items:center;gap:10px;height:52px;margin-top:4px;padding:0 16px;border-radius:10px;background:var(--face);cursor:text}
+.setD .setL + label{margin-top:0}
+.setD label svg{flex:none;width:28px;height:28px}
+.setD input{flex:1;min-width:0;height:100%;font:inherit;font-size:16px;color:inherit;background:none;border:0;padding:0;outline:none}
+.setD input::placeholder{color:var(--faint)}
+.setD label:focus-within{box-shadow:inset 0 0 0 2px var(--sel)}
+.setD .setOk{display:block;width:100%;height:48px;margin-top:8px;border-radius:10px;background:var(--sel);font-size:15px;font-weight:600}
+@media (max-width:899px){.setD{margin-top:12vh}}
+.tabs button.on::after,#tabWork.on::after{left:calc(50% + var(--sx,34px))}
 .tabs button.on{color:var(--ink);font-weight:700;background:light-dark(#ffe4b3,#4e3a20)}
 /* 고른 탭: 칸 밖으로 삐져나온 손그림 체크 */
 .tabs button.on::after{content:"";position:absolute;left:calc(50% + 34px);top:-14px;width:40px;height:38px;pointer-events:none;transform:rotate(-8deg);
@@ -316,11 +330,19 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
 </main>
 </div>
 
+<dialog class="setD" id="setD" aria-labelledby="setT">
+  <h2 id="setT">설정</h2>
+  <p class="setL">탭 이름</p>
+  <label><input id="setDay" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 하루" aria-label="첫째 탭 이름"></label>
+  <label><input id="setWork" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 계획" aria-label="둘째 탭 이름"></label>
+  <button class="setOk" id="setOk" type="button" autofocus>완료</button>
+</dialog>
 <footer class="keepF">
   <div class="keep inst-row">
     <button id="exp" type="button">글 내보내기</button>
     <button id="imp" type="button">가져오기</button>
     <input id="impF" type="file" accept="application/json,.json" hidden>
+    <button id="set" type="button">설정</button>
   </div>
   <p class="keepNote" id="keepNote">글은 이 기기에만 저장돼요. 가끔 「글 내보내기」로 파일을 받아 두세요.</p>
 </footer>
@@ -715,8 +737,48 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
   $('motto').addEventListener('input', e => { sizeMotto(); wSave('title-' + month, {kind: 'title', month, text: e.target.value.trim(), updatedAt: iso()}); wSoon(); });
   $('motto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) e.target.blur(); });
   $('motto').addEventListener('blur', () => { wPump(); drawMotto(); });
+  // 탭 이름: 설정에서 바꾼다(비우면 원래 이름). 저장소 work 의 tabs 문서. 이 기기에도 적어 두어 켤 때 바로 보인다
+  const TAB0 = {day: '내 하루', work: '내 계획'}, tabEl = {day: $('tabDay'), work: $('tabWork')}, setIn = {day: $('setDay'), work: $('setWork')};
+  let tabSeen = {};
+  try { tabSeen = JSON.parse(localStorage.getItem('diary-tabs') || '{}') || {}; } catch (e) {}
+  const tabOwn = k => { const v = wGet('tabs') || tabSeen, t = v && typeof v[k] === 'string' ? v[k].trim() : ''; return t === TAB0[k] ? '' : t; };
+  function drawTabs(){
+    for (const k in TAB0){
+      const s = tabEl[k].querySelector('span'), t = tabOwn(k) || TAB0[k];
+      if (s.textContent !== t) s.textContent = t;
+      if (document.activeElement !== setIn[k] && setIn[k].value !== tabOwn(k)) setIn[k].value = tabOwn(k);
+    }
+    if (wGet('tabs')){ try { localStorage.setItem('diary-tabs', JSON.stringify({day: tabOwn('day'), work: tabOwn('work')})); } catch (e) {} }
+    tabMark();
+  }
+  // 체크 그림은 이름 끝에 붙인다(원래 이름이면 원래 자리)
+  function tabMark(){
+    for (const k in TAB0){
+      const w = tabEl[k].querySelector('span').offsetWidth;
+      if (!tabOwn(k)) tabEl[k].style.removeProperty('--sx'); else if (w) tabEl[k].style.setProperty('--sx', Math.round(8.5 + w / 2) + 'px');
+    }
+  }
+  addEventListener('resize', tabMark);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tabMark, () => {});
+  {
+    const d = $('setD'), shut = () => { if (d.open){ if (d.close) d.close(); else d.removeAttribute('open'); } };
+    for (const k in TAB0){
+      setIn[k].parentNode.prepend(tabEl[k].querySelector('svg').cloneNode(true));
+      setIn[k].addEventListener('input', () => {
+        const o = {day: tabOwn('day'), work: tabOwn('work')}; o[k] = setIn[k].value.trim();
+        wSave('tabs', {kind: 'tabs', day: o.day, work: o.work, updatedAt: iso()}); wSoon(); drawTabs();
+      });
+    }
+    $('set').addEventListener('click', () => { drawTabs(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+    $('setOk').addEventListener('click', shut);
+    d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) shut(); });
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.tagName === 'INPUT'){ e.preventDefault(); shut(); } });
+    d.addEventListener('close', () => { wPump(); drawTabs(); });
+  }
+  drawTabs();
   function renderWork(){
     drawMotto();
+    drawTabs();
     // 줄 안에서 글을 고치는 중에는 줄을 건드리지 않는다(한글 조합이 끊긴다). 칸을 나오면 다시 그린다.
     const a = document.activeElement;
     if (a && a.tagName === 'INPUT' && a.closest('.wrow')){ wDirty = true; return; }
@@ -842,6 +904,7 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
     $('tabDay').classList.toggle('on', !work); $('tabDay').setAttribute('aria-selected', work ? 'false' : 'true');
     $('tabWork').classList.toggle('on', work); $('tabWork').setAttribute('aria-selected', work ? 'true' : 'false');
     try { localStorage.setItem('diary-mode', work ? 'work' : 'day'); } catch (e) {}
+    tabMark();
   }
   $('tabDay').addEventListener('click', () => setMode('day'));
   $('tabWork').addEventListener('click', () => { note.blur(); setMode('work'); });
