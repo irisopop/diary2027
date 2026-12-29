@@ -253,11 +253,11 @@ body.workmode .day,body.workmode .list{display:none!important}
 /* 끄적끄적: 날짜 없이 늘 맨 위에 있는 메모지 한 장 */
 textarea.memo{min-height:84px;background:light-dark(#fff6dc,#3a3220);font-size:16px;line-height:1.65;padding:14px 16px;border-radius:12px}
 textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
-/* 요일별 일정: 평소엔 한 줄, 누르면 펼쳐서 전체를 보고 길게 적는다 */
-.prow textarea{flex:1;display:block;width:100%;min-width:0;font:inherit;font-size:16px;line-height:24px;color:inherit;background:none;border:0;border-radius:10px;padding:12px 8px 0;align-self:flex-start;outline:none;resize:none;height:36px;min-height:0;white-space:nowrap;overflow:hidden}
+/* 요일별 일정: 늘 적은 만큼 다 보인다. 요일은 첫 줄에 맞춘다 */
+.prow textarea{flex:1;display:block;width:100%;min-width:0;font:inherit;font-size:16px;line-height:24px;color:inherit;background:none;border:0;border-radius:10px;padding:12px 14px 12px 8px;align-self:flex-start;outline:none;resize:none;height:48px;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden}
 .prow textarea::placeholder{color:var(--faint)}
-.prow.open{align-items:flex-start}
-.prow.open b{padding-top:12px;line-height:24px}
+.prow{align-items:flex-start}
+.prow b{padding-top:12px;line-height:24px}
 .prow.open textarea{padding-bottom:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
 .prow.more:not(.open)::after{content:"\22EF";flex:none;width:36px;text-align:center;color:var(--soft);font-size:20px;line-height:48px}
 
@@ -903,8 +903,15 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
   // 펼친 줄은 글 길이만큼 키우고, 접힌 줄은 한 줄만 보이되 더 있으면 ⋯ 표시
   function planFit(t){
     const r = t.closest('.prow'); if (!r) return;
-    if (r.classList.contains('open')){ t.style.height = 'auto'; t.style.height = Math.max(96, t.scrollHeight) + 'px'; }
-    else { t.style.height = ''; t.scrollTop = 0; t.scrollLeft = 0; r.classList.toggle('more', t.value.indexOf('\n') >= 0 || t.scrollWidth > t.clientWidth + 1); }
+    r.classList.remove('more');
+    if (!t.clientWidth) return;
+    if (r.classList.contains('open')){ t.style.height = 'auto'; t.style.height = Math.max(48, t.scrollHeight) + 'px'; return; }
+    // 안 쓰는 동안에는 끝의 빈 줄을 접고 글 길이만큼만 키운다
+    let m = document.getElementById('planMirror');
+    if (!m){ m = document.createElement('div'); m.id = 'planMirror'; m.setAttribute('aria-hidden', 'true'); m.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;font-size:16px;line-height:24px;padding:12px 14px 12px 8px;white-space:pre-wrap;overflow-wrap:anywhere'; document.body.append(m); }
+    m.style.width = t.clientWidth + 'px';
+    m.textContent = t.value.replace(/\s+$/, '') || ' ';
+    t.style.height = Math.max(48, m.offsetHeight) + 'px'; t.scrollTop = 0; t.scrollLeft = 0;
   }
   $('carry').addEventListener('click', () => {
     for (const [id, v] of wItems('todo')) if (!v.done && typeof v.week === 'string' && v.week < wWeek) wSave(id, Object.assign({}, v, {week: wWeek, updatedAt: iso()}));
@@ -930,7 +937,7 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
     tabMark();
   }
   $('tabDay').addEventListener('click', () => setMode('day'));
-  $('tabWork').addEventListener('click', () => { note.blur(); setMode('work'); });
+  $('tabWork').addEventListener('click', () => { note.blur(); setMode('work'); for (const t of $('plans').querySelectorAll('textarea')) planFit(t); });
   try { if (localStorage.getItem('diary-mode') === 'work') setMode('work'); } catch (e) {}
 
   function subWork(){
