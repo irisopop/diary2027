@@ -195,6 +195,19 @@ textarea[readonly]{color:var(--soft)}
 .setD label:focus-within{box-shadow:inset 0 0 0 2px var(--sel)}
 .setD .setOk{display:block;width:100%;height:48px;margin-top:8px;border-radius:10px;background:var(--sel);font-size:15px;font-weight:600}
 @media (max-width:899px){.setD{margin-top:12vh}}
+[data-c=red]{color:light-dark(#b23a2e,#e27b6f)}
+[data-c=orange]{color:light-dark(#b85a14,#e89b5c)}
+[data-c=green]{color:light-dark(#1f7a4d,#6cc497)}
+[data-c=teal]{color:light-dark(#1f8577,#5cc4b5)}
+[data-c=blue]{color:light-dark(#2f62b8,#7ea6ea)}
+[data-c=purple]{color:light-dark(#7a4fb5,#b598e6)}
+[data-c=pink]{color:light-dark(#c73a6e,#f08fb0)}
+.setD .setDot{flex:none;width:40px;height:40px;margin-right:-10px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.setD .setDot::before{content:"";width:20px;height:20px;border-radius:50%;background:currentColor}
+.setD .setC{display:flex;justify-content:space-between;margin-top:4px;padding:10px 16px;border-radius:10px;background:var(--face)}
+.setD .setC[hidden]{display:none}
+.setD .setC button{flex:none;width:28px;height:28px;border-radius:50%;background:currentColor;display:flex;align-items:center;justify-content:center}
+.setD .setC button[aria-pressed=true]::after{content:"";width:11px;height:6px;border-left:2.4px solid var(--face);border-bottom:2.4px solid var(--face);transform:translateY(-1.5px) rotate(-45deg)}
 .tabs button.on::after,#tabWork.on::after{left:calc(50% + var(--sx,34px))}
 .tabs button.on{color:var(--ink);font-weight:700;background:light-dark(#ffe4b3,#4e3a20)}
 /* 고른 탭: 칸 밖으로 삐져나온 손그림 체크 */
@@ -332,9 +345,11 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
 
 <dialog class="setD" id="setD" aria-labelledby="setT">
   <h2 id="setT">설정</h2>
-  <p class="setL">탭 이름</p>
-  <label><input id="setDay" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 하루" aria-label="첫째 탭 이름"></label>
-  <label><input id="setWork" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 계획" aria-label="둘째 탭 이름"></label>
+  <p class="setL">탭 이름 · 글자 색</p>
+  <label><input id="setDay" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 하루" aria-label="첫째 탭 이름"><button class="setDot" type="button" data-k="day" aria-label="첫째 탭 글자 색" aria-expanded="false"></button></label>
+  <div class="setC" data-k="day" hidden></div>
+  <label><input id="setWork" type="text" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="내 계획" aria-label="둘째 탭 이름"><button class="setDot" type="button" data-k="work" aria-label="둘째 탭 글자 색" aria-expanded="false"></button></label>
+  <div class="setC" data-k="work" hidden></div>
   <button class="setOk" id="setOk" type="button" autofocus>완료</button>
 </dialog>
 <footer class="keepF">
@@ -742,13 +757,21 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
   let tabSeen = {};
   try { tabSeen = JSON.parse(localStorage.getItem('diary-tabs') || '{}') || {}; } catch (e) {}
   const tabOwn = k => { const v = wGet('tabs') || tabSeen, t = v && typeof v[k] === 'string' ? v[k].trim() : ''; return t === TAB0[k] ? '' : t; };
+  // 탭 글자 색: 같은 문서의 dayC · workC 에 색 이름으로
+  const TABC = ['', 'red', 'orange', 'green', 'teal', 'blue', 'purple', 'pink'], TABCN = {'': '기본 색', red: '빨강', orange: '주황', green: '초록', teal: '청록', blue: '파랑', purple: '보라', pink: '분홍'};
+  const tabCol = k => { const v = wGet('tabs') || tabSeen, c = v && v[k + 'C']; return TABC.includes(c) ? c : ''; };
+  const tabAll = () => ({day: tabOwn('day'), work: tabOwn('work'), dayC: tabCol('day'), workC: tabCol('work')});
+  function tabSave(f, v){ const o = tabAll(); o[f] = v; o.kind = 'tabs'; o.updatedAt = iso(); wSave('tabs', o); wSoon(); drawTabs(); }
   function drawTabs(){
     for (const k in TAB0){
-      const s = tabEl[k].querySelector('span'), t = tabOwn(k) || TAB0[k];
+      const s = tabEl[k].querySelector('span'), t = tabOwn(k) || TAB0[k], c = tabCol(k);
       if (s.textContent !== t) s.textContent = t;
+      if (s.dataset.c !== c) s.dataset.c = c;
+      if (setIn[k].parentNode.dataset.c !== c) setIn[k].parentNode.dataset.c = c;
+      for (const b of document.querySelectorAll('.setC[data-k=' + k + '] button')) b.setAttribute('aria-pressed', b.dataset.c === c ? 'true' : 'false');
       if (document.activeElement !== setIn[k] && setIn[k].value !== tabOwn(k)) setIn[k].value = tabOwn(k);
     }
-    if (wGet('tabs')){ try { localStorage.setItem('diary-tabs', JSON.stringify({day: tabOwn('day'), work: tabOwn('work')})); } catch (e) {} }
+    if (wGet('tabs')){ try { localStorage.setItem('diary-tabs', JSON.stringify(tabAll())); } catch (e) {} }
     tabMark();
   }
   // 체크 그림은 이름 끝에 붙인다(원래 이름이면 원래 자리)
@@ -761,19 +784,19 @@ textarea.memo:focus{box-shadow:inset 0 0 0 2px var(--sel)}
   addEventListener('resize', tabMark);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(tabMark, () => {});
   {
-    const d = $('setD'), shut = () => { if (d.open){ if (d.close) d.close(); else d.removeAttribute('open'); } };
+    const d = $('setD'), tabStrips = () => { for (const x of d.querySelectorAll('.setC')) x.hidden = true; for (const x of d.querySelectorAll('.setDot')) x.setAttribute('aria-expanded', 'false'); }, shut = () => { if (d.open){ if (d.close) d.close(); else d.removeAttribute('open'); } };
     for (const k in TAB0){
       setIn[k].parentNode.prepend(tabEl[k].querySelector('svg').cloneNode(true));
-      setIn[k].addEventListener('input', () => {
-        const o = {day: tabOwn('day'), work: tabOwn('work')}; o[k] = setIn[k].value.trim();
-        wSave('tabs', {kind: 'tabs', day: o.day, work: o.work, updatedAt: iso()}); wSoon(); drawTabs();
-      });
+      setIn[k].addEventListener('input', () => tabSave(k, setIn[k].value.trim()));
+      const strip = d.querySelector('.setC[data-k=' + k + ']'), dot = d.querySelector('.setDot[data-k=' + k + ']');
+      for (const c of TABC){ const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.setAttribute('aria-label', TABCN[c]); b.addEventListener('click', () => tabSave(k + 'C', c)); strip.append(b); }
+      dot.addEventListener('click', () => { const open = strip.hidden; tabStrips(); strip.hidden = !open; dot.setAttribute('aria-expanded', open ? 'true' : 'false'); });
     }
     $('set').addEventListener('click', () => { drawTabs(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
     $('setOk').addEventListener('click', shut);
     d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) shut(); });
     d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.tagName === 'INPUT'){ e.preventDefault(); shut(); } });
-    d.addEventListener('close', () => { wPump(); drawTabs(); });
+    d.addEventListener('close', () => { tabStrips(); wPump(); drawTabs(); });
   }
   drawTabs();
   function renderWork(){
